@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class AdminController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly GrowthService _data;
 
-    public AdminController(CrmContextService ctx, CrmDataService data)
+    public AdminController(CrmContextService ctx, GrowthService data)
     {
         _ctx = ctx;
         _data = data;

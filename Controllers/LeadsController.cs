@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class LeadsController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly OperationsService _data;
 
-    public LeadsController(CrmContextService ctx, CrmDataService data)
+    public LeadsController(CrmContextService ctx, OperationsService data)
     {
         _ctx = ctx;
         _data = data;

@@ -1,0 +1,80 @@
+@model GuestDetailViewModel
+@{
+    var g = Model.Guest;
+}
+<div class="col-12 col-lg-5 d-flex flex-column gap-3">
+    <div class="mb-card">
+        <div class="mb-card-header">
+            <h2 class="mb-card-title"><i class="bi bi-fingerprint me-2 text-teal"></i>Identity Resolution</h2>
+            <span class="mb-badge mb-badge-slate">@Model.Identifiers.Count IDs</span>
+        </div>
+        <div class="mb-card-body p-0">
+            <ul class="list-group list-group-flush">
+                @foreach (var id in Model.Identifiers)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2">
+                        <div>
+                            <span class="mb-badge @(id.IsProxy ? "mb-badge-amber" : "mb-badge-teal") me-2">@id.IdType</span>
+                            <span class="font-mono-code">@id.IdValue</span>
+                        </div>
+                        <span class="small @(id.IsVerified ? "text-success fw-semibold" : "text-muted")">
+                            @(id.IsProxy ? "OTA Proxy" : id.IsVerified ? "Verified" : "Unverified")
+                        </span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="mb-card">
+        <div class="mb-card-header">
+            <h2 class="mb-card-title"><i class="bi bi-stars me-2 text-warning"></i>Preferences (Confirmed vs AI)</h2>
+        </div>
+        <div class="mb-card-body d-flex flex-column gap-2">
+            @if (Model.Preferences.Count == 0)
+            {
+                <div class="text-muted small">No preferences captured yet.</div>
+            }
+            @foreach (var pref in Model.Preferences)
+            {
+                <div class="p-3 rounded-3 border bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small">@pref.Category</span>
+                        <span class="mb-badge @(pref.Source == "CONFIRMED" ? "mb-badge-emerald" : "mb-badge-indigo")">
+                            @pref.Source (@((pref.Confidence * 100).ToString("N0"))%)
+                        </span>
+                    </div>
+                    <div class="small text-dark">@pref.PreferenceValue</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="mb-card">
+        <div class="mb-card-header">
+            <h2 class="mb-card-title"><i class="bi bi-shield-lock-fill me-2 text-primary"></i>Privacy &amp; Consent Controls</h2>
+        </div>
+        <div class="mb-card-body p-0">
+            <ul class="list-group list-group-flush">
+                @foreach (var c in Model.Consents)
+                {
+                    var nextStatus = c.Status == "OPT_IN" ? "OPT_OUT" : "OPT_IN";
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2">
+                        <div>
+                            <div class="fw-semibold small">@c.Purpose</div>
+                            <div class="text-muted" style="font-size:0.75rem;">Source: @c.Source</div>
+                        </div>
+                        <form asp-action="ToggleConsent" method="post">
+                            <input type="hidden" name="consentId" value="@c.Id" />
+                            <input type="hidden" name="guestId" value="@g.Id" />
+                            <input type="hidden" name="status" value="@nextStatus" />
+                            <button type="submit" class="btn btn-sm @(c.Status == "OPT_IN" ? "btn-success" : "btn-outline-danger") rounded-pill px-3">
+                                @c.Status
+                            </button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

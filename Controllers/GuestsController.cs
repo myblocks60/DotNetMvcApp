@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class GuestsController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly GuestService _data;
 
-    public GuestsController(CrmContextService ctx, CrmDataService data)
+    public GuestsController(CrmContextService ctx, GuestService data)
     {
         _ctx = ctx;
         _data = data;

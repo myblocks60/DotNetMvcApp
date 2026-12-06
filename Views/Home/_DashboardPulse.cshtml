@@ -1,0 +1,80 @@
+@model DashboardViewModel
+@{
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+}
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Priority Conversations &amp; Recovery Tickets</h2>
+                <a asp-controller="Reputation" asp-action="Index" class="small fw-semibold text-decoration-none">View All →</a>
+            </div>
+            <div class="mb-card-body p-0">
+                <div class="list-group list-group-flush">
+                    @foreach (var ticket in Model.UrgentTickets)
+                    {
+                        <div class="list-group-item px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <span class="mb-badge @(ticket.Priority == "CRITICAL" ? "mb-badge-rose" : "mb-badge-amber") mb-1">@ticket.Priority · @ticket.Department</span>
+                                    <div class="fw-semibold small">@ticket.Title</div>
+                                    <div class="text-muted small">@ticket.GuestName · @ticket.PropertyName</div>
+                                </div>
+                                <a asp-controller="Reputation" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-3">Resolve</a>
+                            </div>
+                        </div>
+                    }
+                    @foreach (var conv in Model.ActiveConversations.Take(3))
+                    {
+                        <a asp-controller="Inbox" asp-action="Index" asp-route-id="@conv.Id" class="list-group-item list-group-item-action px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="mb-badge @(conv.Status == "HUMAN_HANDOVER" ? "mb-badge-rose" : "mb-badge-teal") mb-1">@conv.Channel · @conv.Status</span>
+                                    <div class="fw-semibold small">@conv.GuestName <span class="text-muted fw-normal">(@conv.LanguageCode.ToUpper())</span></div>
+                                    <div class="text-muted small text-truncate" style="max-width: 420px;">@conv.AiSummary</div>
+                                </div>
+                                <i class="bi bi-chevron-right text-muted"></i>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Top VIP &amp; High-RFM Guests</h2>
+                <a asp-controller="Guests" asp-action="Index" class="small fw-semibold text-decoration-none">Directory →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead>
+                        <tr><th>Guest</th><th>Tier</th><th>RFM</th><th class="text-end">Lifetime Value</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in Model.TopVipGuests)
+                        {
+                            var initials = string.Concat(g.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]));
+                            <tr>
+                                <td>
+                                    <a asp-controller="Guests" asp-action="Details" asp-route-id="@g.Id" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
+                                        <div class="mb-avatar">@initials</div>
+                                        <div>
+                                            <div class="fw-bold">@g.FullName</div>
+                                            <div class="text-muted small">@g.City · @g.PropertyName</div>
+                                        </div>
+                                    </a>
+                                </td>
+                                <td><span class="mb-badge @(g.ValueTier == "VIP" ? "mb-badge-gold" : "mb-badge-indigo")">@g.ValueTier</span></td>
+                                <td><span class="fw-bold">@g.RfmScore</span><span class="text-muted small">/100</span></td>
+                                <td class="text-end fw-bold">@CrmContextService.FormatConverted(g.LtvTotal, g.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

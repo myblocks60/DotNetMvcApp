@@ -8,9 +8,9 @@ namespace dot_net.Controllers;
 public class HomeController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly DashboardService _data;
 
-    public HomeController(CrmContextService ctx, CrmDataService data)
+    public HomeController(CrmContextService ctx, DashboardService data)
     {
         _ctx = ctx;
         _data = data;

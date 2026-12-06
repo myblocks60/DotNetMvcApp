@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class ReputationController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly GrowthService _data;
 
-    public ReputationController(CrmContextService ctx, CrmDataService data)
+    public ReputationController(CrmContextService ctx, GrowthService data)
     {
         _ctx = ctx;
         _data = data;

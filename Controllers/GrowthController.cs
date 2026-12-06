@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class GrowthController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly GrowthService _data;
 
-    public GrowthController(CrmContextService ctx, CrmDataService data)
+    public GrowthController(CrmContextService ctx, GrowthService data)
     {
         _ctx = ctx;
         _data = data;

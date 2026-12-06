@@ -6,9 +6,9 @@ namespace dot_net.Controllers;
 public class InboxController : CrmControllerBase
 {
     private readonly CrmContextService _ctx;
-    private readonly CrmDataService _data;
+    private readonly OperationsService _data;
 
-    public InboxController(CrmContextService ctx, CrmDataService data)
+    public InboxController(CrmContextService ctx, OperationsService data)
     {
         _ctx = ctx;
         _data = data;

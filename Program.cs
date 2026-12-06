@@ -8,7 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<DbConnectionFactory>();
 builder.Services.AddScoped<CrmContextService>();
-builder.Services.AddScoped<CrmDataService>();
+builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<GuestService>();
+builder.Services.AddScoped<OperationsService>();
+builder.Services.AddScoped<GrowthService>();
 builder.Services.AddTransient(_ => new MySqlConnection(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
