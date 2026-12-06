@@ -1,0 +1,266 @@
+@model GuestDetailViewModel
+@{
+    var g = Model.Guest;
+    ViewData["Title"] = $"{g.FullName} — Guest 360°";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+    var initials = string.Concat(g.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]));
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small fw-semibold text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Back to Guest Directory
+    </a>
+</div>
+
+<!-- Hero Profile Card -->
+<div class="mb-card mb-4 overflow-hidden">
+    <div class="p-4 text-white" style="background: linear-gradient(135deg, #0b1220 0%, #0f766e 100%);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="mb-avatar mb-avatar-lg">@initials</div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h1 class="h3 fw-bold mb-0">@g.Salutation @g.FullName</h1>
+                        <span class="mb-badge mb-badge-gold">@g.ValueTier</span>
+                        @if (Model.Loyalty is not null)
+                        {
+                            <span class="mb-badge mb-badge-teal">@Model.Loyalty.TierName · @Model.Loyalty.PointsBalance.ToString("N0") pts</span>
+                        }
+                    </div>
+                    <div class="text-white-50 small mt-1">
+                        @g.City, @g.State, @g.CountryCode · @g.PropertyName · Preferred: @g.PreferredChannel.ToUpper() (@g.PreferredLang.ToUpper())
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(g.DietaryNotes))
+                    {
+                        <div class="small mt-2"><span class="badge bg-warning text-dark"><i class="bi bi-cup-hot-fill me-1"></i>Dietary: @g.DietaryNotes</span></div>
+                    }
+                </div>
+            </div>
+            <div class="d-flex gap-4 text-end">
+                <div>
+                    <div class="text-white-50 small text-uppercase">Lifetime Value</div>
+                    <div class="h4 fw-bold mb-0">@CrmContextService.FormatConverted(g.LtvTotal, g.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</div>
+                </div>
+                <div>
+                    <div class="text-white-50 small text-uppercase">Avg Booking</div>
+                    <div class="h4 fw-bold mb-0">@CrmContextService.FormatConverted(g.Abv, g.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</div>
+                </div>
+                <div>
+                    <div class="text-white-50 small text-uppercase">RFM Score</div>
+                    <div class="h4 fw-bold mb-0">@g.RfmScore<span class="fs-6 text-white-50">/100</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Left Column: Identity, Preferences, DPDP Consent -->
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+        <!-- Identity Graph -->
+        <div class="mb-card">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title"><i class="bi bi-fingerprint me-2 text-teal"></i>Identity Resolution</h2>
+                <span class="mb-badge mb-badge-slate">@Model.Identifiers.Count IDs</span>
+            </div>
+            <div class="mb-card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @foreach (var id in Model.Identifiers)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2">
+                            <div>
+                                <span class="mb-badge @(id.IsProxy ? "mb-badge-amber" : "mb-badge-teal") me-2">@id.IdType</span>
+                                <span class="font-mono-code">@id.IdValue</span>
+                            </div>
+                            <span class="small @(id.IsVerified ? "text-success fw-semibold" : "text-muted")">
+                                @(id.IsProxy ? "OTA Proxy" : id.IsVerified ? "Verified" : "Unverified")
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <!-- Grounded vs AI-Inferred Preferences -->
+        <div class="mb-card">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title"><i class="bi bi-stars me-2 text-warning"></i>Preferences (Confirmed vs AI)</h2>
+            </div>
+            <div class="mb-card-body d-flex flex-column gap-2">
+                @if (Model.Preferences.Count == 0)
+                {
+                    <div class="text-muted small">No preferences captured yet.</div>
+                }
+                @foreach (var pref in Model.Preferences)
+                {
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold small">@pref.Category</span>
+                            <span class="mb-badge @(pref.Source == "CONFIRMED" ? "mb-badge-emerald" : "mb-badge-indigo")">
+                                @pref.Source (@((pref.Confidence * 100).ToString("N0"))%)
+                            </span>
+                        </div>
+                        <div class="small text-dark">@pref.PreferenceValue</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- DPDP / Privacy Consent Controls -->
+        <div class="mb-card">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title"><i class="bi bi-shield-lock-fill me-2 text-primary"></i>Privacy &amp; Consent Controls</h2>
+            </div>
+            <div class="mb-card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @foreach (var c in Model.Consents)
+                    {
+                        var nextStatus = c.Status == "OPT_IN" ? "OPT_OUT" : "OPT_IN";
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2">
+                            <div>
+                                <div class="fw-semibold small">@c.Purpose</div>
+                                <div class="text-muted" style="font-size:0.75rem;">Source: @c.Source</div>
+                            </div>
+                            <form asp-action="ToggleConsent" method="post">
+                                <input type="hidden" name="consentId" value="@c.Id" />
+                                <input type="hidden" name="guestId" value="@g.Id" />
+                                <input type="hidden" name="status" value="@nextStatus" />
+                                <button type="submit" class="btn btn-sm @(c.Status == "OPT_IN" ? "btn-success" : "btn-outline-danger") rounded-pill px-3">
+                                    @c.Status
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: ML Predictions, Bookings, Conversations -->
+    <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+        <!-- ML Predictions -->
+        <div class="mb-card">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title"><i class="bi bi-cpu-fill me-2 text-indigo"></i>AI Propensity &amp; SHAP Explanations</h2>
+            </div>
+            <div class="mb-card-body">
+                <div class="row g-3">
+                    @foreach (var p in Model.Predictions)
+                    {
+                        var badge = p.PredictionType == "CHURN"
+                            ? (p.Score >= 0.5m ? "mb-badge-rose" : "mb-badge-emerald")
+                            : "mb-badge-teal";
+                        <div class="col-12 col-md-4">
+                            <div class="p-3 border rounded-3 h-100 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold small">@p.PredictionType</span>
+                                    <span class="mb-badge @badge">@((p.Score * 100).ToString("N0"))%</span>
+                                </div>
+                                <div class="text-muted small mb-2">@p.TargetWindow</div>
+                                @if (!string.IsNullOrWhiteSpace(p.RecommendedPackage))
+                                {
+                                    <div class="small fw-semibold text-dark mb-2">@p.RecommendedPackage</div>
+                                }
+                                @try
+                                {
+                                    using var doc = JsonDocument.Parse(p.FactorsJson);
+                                    foreach (var f in doc.RootElement.EnumerateArray().Take(2))
+                                    {
+                                        <div class="text-muted" style="font-size:0.74rem;">
+                                            • <strong>@f.GetProperty("feature").GetString()</strong> (@f.GetProperty("impact").GetString())
+                                        </div>
+                                    }
+                                }
+                                catch { }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Stay History -->
+        <div class="mb-card">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Stay &amp; Booking History</h2>
+                <span class="mb-badge mb-badge-slate">@Model.Bookings.Count stays</span>
+            </div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Property &amp; Room</th>
+                            <th>Channel</th>
+                            <th>Dates</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Bookings)
+                        {
+                            <tr>
+                                <td class="font-mono-code">@b.PmsBookingRef</td>
+                                <td>
+                                    <div class="fw-semibold small">@b.PropertyName</div>
+                                    <div class="text-muted small">@b.RoomType</div>
+                                </td>
+                                <td><span class="mb-badge mb-badge-slate">@b.ChannelName</span></td>
+                                <td class="small">@b.CheckIn.ToString("dd MMM") – @b.CheckOut.ToString("dd MMM yyyy")</td>
+                                <td class="text-end fw-bold">@CrmContextService.FormatFromUsd(b.BaseAmountUsd, shell.DisplayCurrency, shell.Currencies)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Upsells & Feedback -->
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <div class="mb-card h-100">
+                    <div class="mb-card-header"><h2 class="mb-card-title">Ancillary Upsells</h2></div>
+                    <div class="mb-card-body">
+                        @if (Model.Upsells.Count == 0) { <div class="text-muted small">No upsell offers yet.</div> }
+                        @foreach (var u in Model.Upsells)
+                        {
+                            <div class="mb-2 pb-2 border-bottom d-flex justify-content-between">
+                                <div>
+                                    <div class="fw-semibold small">@u.Title</div>
+                                    <div class="text-muted small">@u.OfferType</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold small">@CrmContextService.FormatConverted(u.Price, u.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</div>
+                                    <span class="mb-badge @(u.Status == "ACCEPTED" ? "mb-badge-emerald" : "mb-badge-amber")">@u.Status</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="mb-card h-100">
+                    <div class="mb-card-header"><h2 class="mb-card-title">Conversations &amp; Feedback</h2></div>
+                    <div class="mb-card-body">
+                        @foreach (var c in Model.Conversations)
+                        {
+                            <a asp-controller="Inbox" asp-action="Index" asp-route-id="@c.Id" class="d-block p-2 rounded-3 border mb-2 text-decoration-none text-dark">
+                                <div class="d-flex justify-content-between">
+                                    <span class="mb-badge mb-badge-teal">@c.Channel</span>
+                                    <span class="small text-muted">@c.Status</span>
+                                </div>
+                                <div class="small mt-1">@c.AiSummary</div>
+                            </a>
+                        }
+                        @foreach (var f in Model.Feedbacks)
+                        {
+                            <div class="p-2 rounded-3 bg-light small">
+                                <strong>Rating: @f.Rating/5</strong> — @f.CommentText
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

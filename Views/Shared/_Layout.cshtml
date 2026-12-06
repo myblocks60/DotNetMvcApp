@@ -1,50 +1,198 @@
-﻿<!DOCTYPE html>
+@{
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string NavClass(string key) => shell.ActiveNav == key ? "mb-nav-link active" : "mb-nav-link";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - dot_net</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] — MyBlocks Guest CRM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/dot_net.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">dot_net</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+<div class="mb-shell">
+    <!-- Dark Luxury Sidebar -->
+    <aside class="mb-sidebar" id="mbSidebar">
+        <div class="mb-sidebar-brand">
+            <div class="mb-brand-mark">MB</div>
+            <div>
+                <div class="mb-brand-title">MyBlocks</div>
+                <div class="mb-brand-sub">Guest CRM 360°</div>
             </div>
+        </div>
+
+        <nav class="mb-sidebar-nav">
+            <div class="mb-nav-group">Overview</div>
+            <a class="@NavClass("dashboard")" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Executive Dashboard</span>
+            </a>
+
+            <div class="mb-nav-group">Guest Intelligence</div>
+            <a class="@NavClass("guests")" asp-controller="Guests" asp-action="Index">
+                <i class="bi bi-people-fill"></i>
+                <span>Guest 360° Directory</span>
+            </a>
+            <a class="@NavClass("merge_queue")" asp-controller="Guests" asp-action="MergeQueue">
+                <i class="bi bi-intersect"></i>
+                <span>Duplicate Merge Queue</span>
+            </a>
+
+            <div class="mb-nav-group">Operations &amp; AI</div>
+            <a class="@NavClass("bookings")" asp-controller="Bookings" asp-action="Index">
+                <i class="bi bi-calendar2-check-fill"></i>
+                <span>Bookings &amp; Inventory</span>
+            </a>
+            <a class="@NavClass("leads")" asp-controller="Leads" asp-action="Index">
+                <i class="bi bi-funnel-fill"></i>
+                <span>Lead Pipeline</span>
+            </a>
+            <a class="@NavClass("inbox")" asp-controller="Inbox" asp-action="Index">
+                <i class="bi bi-chat-dots-fill"></i>
+                <span>Omnichannel AI Inbox</span>
+            </a>
+
+            <div class="mb-nav-group">Growth &amp; Trust</div>
+            <a class="@NavClass("growth")" asp-controller="Growth" asp-action="Index">
+                <i class="bi bi-stars"></i>
+                <span>Growth, Journeys &amp; Loyalty</span>
+            </a>
+            <a class="@NavClass("reputation")" asp-controller="Reputation" asp-action="Index">
+                <i class="bi bi-shield-check"></i>
+                <span>Reputation &amp; Tickets</span>
+            </a>
+
+            <div class="mb-nav-group">Platform</div>
+            <a class="@NavClass("admin")" asp-controller="Admin" asp-action="Index">
+                <i class="bi bi-sliders"></i>
+                <span>Tenants, RBAC &amp; AI Keys</span>
+            </a>
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+        <div class="mb-sidebar-footer">
+            <div>
+                <span class="mb-live-dot me-2"></span>
+                <span>GUEST_CRM Live</span>
+            </div>
+            <span class="font-mono-code text-secondary">MySQL 8</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="mb-main">
+        <header class="mb-topbar">
+            <div class="d-flex align-items-center gap-3 flex-grow-1">
+                <button class="btn btn-sm btn-outline-secondary d-lg-none" id="mbSidebarToggle" type="button">
+                    <i class="bi bi-list"></i>
+                </button>
+                <form asp-controller="Guests" asp-action="Index" method="get" class="mb-search-wrap d-none d-sm-block">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="mbGlobalSearch" name="q" class="mb-search-input" placeholder="Search guests by name, phone, email, city..." />
+                    <span class="mb-kbd">Ctrl+K</span>
+                </form>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <!-- Property Context Switcher -->
+                <form asp-controller="Home" asp-action="SetContext" method="post" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <select name="propertyId" class="mb-select-pill d-none d-md-block" onchange="this.form.submit()" title="Filter by Property">
+                        <option value="0" selected="@(shell.SelectedPropertyId is null)">All Properties (@shell.Properties.Count)</option>
+                        @foreach (var prop in shell.Properties)
+                        {
+                            <option value="@prop.Id" selected="@(shell.SelectedPropertyId == prop.Id)">@prop.Name (@prop.City)</option>
+                        }
+                    </select>
+                </form>
+
+                <!-- Currency Switcher -->
+                <form asp-controller="Home" asp-action="SetContext" method="post">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <select name="currency" class="mb-select-pill" onchange="this.form.submit()" title="Display Currency">
+                        @foreach (var cur in shell.Currencies)
+                        {
+                            <option value="@cur.Code" selected="@(shell.DisplayCurrency == cur.Code)">@cur.Code (@cur.Symbol)</option>
+                        }
+                    </select>
+                </form>
+
+                @if (shell.PendingAlertsCount > 0)
+                {
+                    <a asp-controller="Reputation" asp-action="Index" class="mb-badge mb-badge-rose text-decoration-none" title="Pending operational alerts">
+                        <i class="bi bi-bell-fill"></i> @shell.PendingAlertsCount
+                    </a>
+                }
+
+                @if (shell.Help is not null)
+                {
+                    <button type="button" class="btn btn-sm btn-light border rounded-3" data-bs-toggle="offcanvas" data-bs-target="#mbHelpDrawer" title="Contextual Help">
+                        <i class="bi bi-question-circle-fill text-teal"></i>
+                    </button>
+                }
+            </div>
+        </header>
+
+        <main class="mb-content">
+            @if (TempData["Toast"] is string toastMsg)
+            {
+                <div id="mbToast" class="alert alert-success border-0 shadow-sm d-flex align-items-center gap-2 rounded-3 mb-3">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span class="fw-semibold">@toastMsg</span>
+                </div>
+            }
+
             @RenderBody()
         </main>
     </div>
+</div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - dot_net - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+<!-- Contextual Help Offcanvas Drawer (backed by help_texts table) -->
+@if (shell.Help is not null)
+{
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="mbHelpDrawer">
+        <div class="offcanvas-header border-bottom">
+            <div>
+                <span class="mb-badge mb-badge-teal mb-1">Contextual Guide</span>
+                <h5 class="offcanvas-title fw-bold">@shell.Help.SectionTitle</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+        <div class="offcanvas-body">
+            <p class="fw-semibold text-dark">@shell.Help.HelpSummary</p>
+            <p class="text-secondary small">@shell.Help.HelpDetails</p>
+            @if (!string.IsNullOrWhiteSpace(shell.Help.TipsJson))
+            {
+                try
+                {
+                    var tips = JsonSerializer.Deserialize<List<string>>(shell.Help.TipsJson) ?? [];
+                    if (tips.Count > 0)
+                    {
+                        <hr />
+                        <h6 class="fw-bold small text-uppercase text-muted mb-2">Quick Tips</h6>
+                        <ul class="list-unstyled d-flex flex-column gap-2">
+                            @foreach (var tip in tips)
+                            {
+                                <li class="p-2 rounded-3 bg-light small"><i class="bi bi-lightbulb-fill text-warning me-2"></i>@tip</li>
+                            }
+                        </ul>
+                    }
+                }
+                catch { }
+            }
+        </div>
+    </div>
+}
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

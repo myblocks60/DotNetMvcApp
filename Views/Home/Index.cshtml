@@ -1,8 +1,299 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Executive Dashboard";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+    string FmtUsd(decimal usd) => CrmContextService.FormatFromUsd(usd, shell.DisplayCurrency, shell.Currencies);
+    var directPct = Model.TotalRevenueUsd > 0 ? Math.Round(Model.DirectRevenueUsd * 100m / Model.TotalRevenueUsd, 1) : 0;
+    var repeatPct = Model.TotalGuests > 0 ? Math.Round(Model.RepeatGuests * 100m / Model.TotalGuests, 0) : 0;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Executive CRM &amp; Revenue Attribution</h1>
+        <p class="mb-page-sub">Real-time multi-currency performance, OTA-to-Direct shift, and hospitality operations pulse.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Inbox" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-3 fw-semibold px-3">
+            <i class="bi bi-chat-dots me-1"></i> AI Inbox (@Model.HandoverChatsCount handover)
+        </a>
+        <a asp-controller="Guests" asp-action="Index" class="btn btn-mb-primary">
+            <i class="bi bi-people me-1"></i> Explore Guest 360°
+        </a>
+    </div>
 </div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="mb-card mb-kpi h-100" style="--kpi-accent: #0d9488;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="mb-kpi-label">Gross Revenue</div>
+                    <div class="mb-kpi-value">@FmtUsd(Model.TotalRevenueUsd)</div>
+                    <div class="mb-kpi-sub">@Model.TotalBookings active bookings across portfolio</div>
+                </div>
+                <div class="mb-kpi-icon" style="background:#ccfbf1; color:#0f766e;">
+                    <i class="bi bi-currency-exchange"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="mb-card mb-kpi h-100" style="--kpi-accent: #10b981;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="mb-kpi-label">Direct Share &amp; Savings</div>
+                    <div class="mb-kpi-value">@directPct%</div>
+                    <div class="mb-kpi-sub">Est. @FmtUsd(Model.OtaCommissionSavedUsd) OTA fees saved</div>
+                </div>
+                <div class="mb-kpi-icon" style="background:#d1fae5; color:#047857;">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="mb-card mb-kpi h-100" style="--kpi-accent: #4f46e5;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="mb-kpi-label">Golden Guest Profiles</div>
+                    <div class="mb-kpi-value">@Model.TotalGuests</div>
+                    <div class="mb-kpi-sub">@repeatPct% repeat rate · Avg RFM @Model.AverageRfm</div>
+                </div>
+                <div class="mb-kpi-icon" style="background:#e0e7ff; color:#4338ca;">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="mb-card mb-kpi h-100" style="--kpi-accent: #e11d48;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="mb-kpi-label">Action Queue</div>
+                    <div class="mb-kpi-value">@(Model.OpenTicketsCount + Model.HandoverChatsCount + Model.PendingReviewsCount + Model.PendingMergesCount)</div>
+                    <div class="mb-kpi-sub">@Model.OpenTicketsCount tickets · @Model.PendingReviewsCount REPA · @Model.PendingMergesCount merges</div>
+                </div>
+                <div class="mb-kpi-icon" style="background:#ffe4e6; color:#be123c;">
+                    <i class="bi bi-exclamation-diamond-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-5">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Revenue by Booking Channel</h2>
+                <span class="mb-badge mb-badge-teal">@shell.DisplayCurrency</span>
+            </div>
+            <div class="mb-card-body">
+                <div style="height: 250px; position: relative;">
+                    <canvas id="channelChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Property Revenue &amp; Guest Footprint</h2>
+                <span class="mb-badge mb-badge-slate">@Model.PropertyPerformance.Count Properties</span>
+            </div>
+            <div class="mb-card-body">
+                <div style="height: 250px; position: relative;">
+                    <canvas id="propertyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Operational Pulse + Top VIPs -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Priority Conversations &amp; Recovery Tickets</h2>
+                <a asp-controller="Reputation" asp-action="Index" class="small fw-semibold text-decoration-none">View All →</a>
+            </div>
+            <div class="mb-card-body p-0">
+                <div class="list-group list-group-flush">
+                    @foreach (var ticket in Model.UrgentTickets)
+                    {
+                        <div class="list-group-item px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <span class="mb-badge @(ticket.Priority == "CRITICAL" ? "mb-badge-rose" : "mb-badge-amber") mb-1">@ticket.Priority · @ticket.Department</span>
+                                    <div class="fw-semibold small">@ticket.Title</div>
+                                    <div class="text-muted small">@ticket.GuestName · @ticket.PropertyName</div>
+                                </div>
+                                <a asp-controller="Reputation" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-3">Resolve</a>
+                            </div>
+                        </div>
+                    }
+                    @foreach (var conv in Model.ActiveConversations.Take(3))
+                    {
+                        <a asp-controller="Inbox" asp-action="Index" asp-route-id="@conv.Id" class="list-group-item list-group-item-action px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="mb-badge @(conv.Status == "HUMAN_HANDOVER" ? "mb-badge-rose" : "mb-badge-teal") mb-1">@conv.Channel · @conv.Status</span>
+                                    <div class="fw-semibold small">@conv.GuestName <span class="text-muted fw-normal">(@conv.LanguageCode.ToUpper())</span></div>
+                                    <div class="text-muted small text-truncate" style="max-width: 420px;">@conv.AiSummary</div>
+                                </div>
+                                <i class="bi bi-chevron-right text-muted"></i>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header">
+                <h2 class="mb-card-title">Top VIP &amp; High-RFM Guests</h2>
+                <a asp-controller="Guests" asp-action="Index" class="small fw-semibold text-decoration-none">Directory →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead>
+                        <tr>
+                            <th>Guest</th>
+                            <th>Tier</th>
+                            <th>RFM</th>
+                            <th class="text-end">Lifetime Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in Model.TopVipGuests)
+                        {
+                            var initials = string.Concat(g.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]));
+                            <tr>
+                                <td>
+                                    <a asp-controller="Guests" asp-action="Details" asp-route-id="@g.Id" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
+                                        <div class="mb-avatar">@initials</div>
+                                        <div>
+                                            <div class="fw-bold">@g.FullName</div>
+                                            <div class="text-muted small">@g.City · @g.PropertyName</div>
+                                        </div>
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="mb-badge @(g.ValueTier == "VIP" ? "mb-badge-gold" : "mb-badge-indigo")">@g.ValueTier</span>
+                                </td>
+                                <td><span class="fw-bold">@g.RfmScore</span><span class="text-muted small">/100</span></td>
+                                <td class="text-end fw-bold">@CrmContextService.FormatConverted(g.LtvTotal, g.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Bookings -->
+<div class="mb-card">
+    <div class="mb-card-header">
+        <h2 class="mb-card-title">Recent Bookings</h2>
+        <a asp-controller="Bookings" asp-action="Index" class="small fw-semibold text-decoration-none">All Bookings &amp; Rooms →</a>
+    </div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>PMS Ref</th>
+                    <th>Guest</th>
+                    <th>Property &amp; Room</th>
+                    <th>Channel</th>
+                    <th>Dates</th>
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.RecentBookings)
+                {
+                    var isDirect = b.Channel.StartsWith("DIRECT");
+                    <tr>
+                        <td class="font-mono-code fw-semibold">@b.PmsBookingRef</td>
+                        <td><a asp-controller="Guests" asp-action="Details" asp-route-id="@b.GuestId" class="fw-semibold text-decoration-none">@b.GuestName</a></td>
+                        <td>
+                            <div class="fw-semibold">@b.PropertyName</div>
+                            <div class="text-muted small">@b.RoomType</div>
+                        </td>
+                        <td>
+                            <span class="mb-badge @(isDirect ? "mb-badge-emerald" : b.Channel == "OTA" ? "mb-badge-amber" : "mb-badge-slate")">
+                                @b.ChannelName
+                            </span>
+                        </td>
+                        <td class="small">@b.CheckIn.ToString("dd MMM") – @b.CheckOut.ToString("dd MMM yyyy") (@b.Nights n)</td>
+                        <td>
+                            <span class="mb-badge @(b.Status == "CHECKED_IN" ? "mb-badge-teal" : b.Status == "CONFIRMED" ? "mb-badge-indigo" : b.Status == "CANCELLED" ? "mb-badge-rose" : "mb-badge-slate")">
+                                @b.Status
+                            </span>
+                        </td>
+                        <td class="text-end fw-bold">@FmtUsd(b.BaseAmountUsd)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const targetRate = @(shell.Currencies.FirstOrDefault(c => c.Code == shell.DisplayCurrency)?.RateToUsd ?? 1m);
+    const channelLabels = @Html.Raw(JsonSerializer.Serialize(Model.ChannelBreakdown.Select(c => c.Channel)));
+    const channelValues = @Html.Raw(JsonSerializer.Serialize(Model.ChannelBreakdown.Select(c => Math.Round(c.RevenueUsd, 2))));
+
+    new Chart(document.getElementById('channelChart'), {
+        type: 'doughnut',
+        data: {
+            labels: channelLabels,
+            datasets: [{
+                data: channelValues.map(v => +(v * targetRate).toFixed(2)),
+                backgroundColor: ['#0d9488', '#10b981', '#4f46e5', '#f59e0b', '#64748b'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14 } } }
+        }
+    });
+
+    const propLabels = @Html.Raw(JsonSerializer.Serialize(Model.PropertyPerformance.Select(p => p.PropertyName)));
+    const propValues = @Html.Raw(JsonSerializer.Serialize(Model.PropertyPerformance.Select(p => Math.Round(p.RevenueUsd, 2))));
+
+    new Chart(document.getElementById('propertyChart'), {
+        type: 'bar',
+        data: {
+            labels: propLabels,
+            datasets: [{
+                label: 'Revenue (@shell.DisplayCurrency)',
+                data: propValues.map(v => +(v * targetRate).toFixed(2)),
+                backgroundColor: 'rgba(13, 148, 136, 0.85)',
+                borderRadius: 8
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
+        }
+    });
+})();
+</script>
+}

@@ -1,0 +1,67 @@
+@model List<GuestMergeItem>
+@{
+    ViewData["Title"] = "Duplicate Merge Queue";
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Staff Duplicate Review Queue</h1>
+        <p class="mb-page-sub">Human-in-the-loop review protecting shared family phone numbers and corporate travel desk emails.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-dark btn-sm rounded-3">Back to Directory</a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+    @foreach (var item in Model)
+    {
+        <div class="mb-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <span class="mb-badge @(item.Status == "PENDING" ? "mb-badge-amber" : item.Status == "MERGED" ? "mb-badge-emerald" : "mb-badge-slate")">
+                        @item.Status
+                    </span>
+                    <span class="ms-2 fw-bold">Match Score: @((item.MatchScore * 100).ToString("N0"))%</span>
+                </div>
+                <span class="text-muted small">Created @item.CreatedAt.ToString("dd MMM yyyy HH:mm")</span>
+            </div>
+
+            <div class="alert alert-light border small mb-3">
+                <strong>Match Reason:</strong> @item.MatchReason
+            </div>
+
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-5 p-3 rounded-3 border bg-light">
+                    <div class="text-muted small text-uppercase fw-bold">Source Profile (#@item.SourceGuestId)</div>
+                    <a asp-action="Details" asp-route-id="@item.SourceGuestId" class="h6 fw-bold text-decoration-none d-block mt-1">@item.SourceGuestName</a>
+                    <div class="font-mono-code small">@item.SourcePhone</div>
+                    <div class="small text-muted">@item.SourceEmail</div>
+                </div>
+                <div class="col-12 col-md-2 text-center">
+                    <i class="bi bi-arrow-right-circle-fill fs-3 text-teal"></i>
+                </div>
+                <div class="col-12 col-md-5 p-3 rounded-3 border bg-light">
+                    <div class="text-muted small text-uppercase fw-bold">Target Golden Profile (#@item.TargetGuestId)</div>
+                    <a asp-action="Details" asp-route-id="@item.TargetGuestId" class="h6 fw-bold text-decoration-none d-block mt-1">@item.TargetGuestName</a>
+                    <div class="font-mono-code small">@item.TargetPhone</div>
+                    <div class="small text-muted">@item.TargetEmail</div>
+                </div>
+            </div>
+
+            @if (item.Status == "PENDING")
+            {
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <form asp-action="MergeDecision" method="post">
+                        <input type="hidden" name="mergeId" value="@item.Id" />
+                        <input type="hidden" name="decision" value="REJECTED" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-3">Keep Separate (Reject)</button>
+                    </form>
+                    <form asp-action="MergeDecision" method="post">
+                        <input type="hidden" name="mergeId" value="@item.Id" />
+                        <input type="hidden" name="decision" value="MERGED" />
+                        <button type="submit" class="btn btn-mb-primary btn-sm px-3">Approve Merge</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+</div>

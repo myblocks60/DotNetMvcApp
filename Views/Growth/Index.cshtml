@@ -1,0 +1,162 @@
+@model GrowthViewModel
+@{
+    ViewData["Title"] = "Growth, Journeys & Loyalty";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Segments, Journeys, Campaigns &amp; Loyalty</h1>
+        <p class="mb-page-sub">Predictive audience cohorts, 8-stage lifecycle automation, attributed revenue, and VIP loyalty balances.</p>
+    </div>
+</div>
+
+<!-- Segments & Campaigns -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Guest Segments (@Model.Segments.Count)</h2></div>
+            <div class="mb-card-body d-flex flex-column gap-2">
+                @foreach (var s in Model.Segments)
+                {
+                    <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="fw-bold small">@s.Name</span>
+                                <span class="mb-badge @(s.SegmentType == "PREDICTIVE" ? "mb-badge-indigo" : "mb-badge-teal")">@s.SegmentType</span>
+                            </div>
+                            <div class="small text-muted">@s.Description</div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="h5 fw-bold mb-0">@s.GuestCount</div>
+                            <div class="text-muted" style="font-size:0.72rem;">@s.TargetChannel</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Campaigns &amp; Revenue Attribution</h2></div>
+            <div class="mb-card-body d-flex flex-column gap-2">
+                @foreach (var c in Model.Campaigns)
+                {
+                    <div class="p-3 rounded-3 border">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <div class="fw-bold">@c.Name</div>
+                                <div class="small text-muted">@c.PropertyName · @c.SegmentName</div>
+                            </div>
+                            <span class="mb-badge mb-badge-emerald">@c.Status</span>
+                        </div>
+                        <div class="small text-secondary my-2">@c.MessageBody</div>
+                        <div class="d-flex justify-content-between align-items-center small pt-2 border-top">
+                            <span>Sent: <strong>@c.SentCount</strong> via @c.Channel (@c.LanguageCode.ToUpper())</span>
+                            <span class="fw-bold text-teal">Attributed: @CrmContextService.FormatFromUsd(c.AttributedRevenueUsd, shell.DisplayCurrency, shell.Currencies) (@c.AttributedBookings bookings)</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lifecycle Journey Workflows -->
+<div class="mb-card mb-4">
+    <div class="mb-card-header">
+        <h2 class="mb-card-title">8-Stage Lifecycle Journey Workflows</h2>
+        <span class="mb-badge mb-badge-teal">@Model.Journeys.Count(j => j.IsActive) Active</span>
+    </div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>Stage</th>
+                    <th>Property</th>
+                    <th>Trigger Event</th>
+                    <th>Channel</th>
+                    <th>Executions</th>
+                    <th class="text-end">State</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var j in Model.Journeys)
+                {
+                    <tr>
+                        <td><span class="mb-badge mb-badge-indigo">@j.Stage</span></td>
+                        <td class="small fw-semibold">@j.PropertyName</td>
+                        <td class="font-mono-code">@j.TriggerEvent</td>
+                        <td><span class="mb-badge mb-badge-slate">@j.Channel</span></td>
+                        <td class="fw-bold">@j.ExecutionsCount</td>
+                        <td class="text-end">
+                            <form asp-action="ToggleJourney" method="post">
+                                <input type="hidden" name="journeyId" value="@j.Id" />
+                                <input type="hidden" name="isActive" value="@(!j.IsActive)" />
+                                <button type="submit" class="btn btn-sm @(j.IsActive ? "btn-success" : "btn-outline-secondary") rounded-pill px-3">
+                                    @(j.IsActive ? "Active" : "Paused")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Loyalty Leaderboard + Upsells -->
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Group Loyalty Wallet &amp; Referrals</h2></div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead>
+                        <tr>
+                            <th>Guest</th>
+                            <th>Tier</th>
+                            <th>Referral Code</th>
+                            <th class="text-end">Points Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in Model.LoyaltyAccounts)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Guests" asp-action="Details" asp-route-id="@l.GuestId" class="fw-bold text-decoration-none">@l.GuestName</a>
+                                    <div class="small text-muted">@l.GuestCity · @l.OrganizationName</div>
+                                </td>
+                                <td><span class="mb-badge @(l.TierName == "Platinum" ? "mb-badge-gold" : l.TierName == "Gold" ? "mb-badge-amber" : "mb-badge-slate")">@l.TierName</span></td>
+                                <td class="font-mono-code">@l.ReferralCode (@l.ReferralsCount ref)</td>
+                                <td class="text-end fw-bold">@l.PointsBalance.ToString("N0") pts</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Ancillary Upsell Offers</h2></div>
+            <div class="mb-card-body d-flex flex-column gap-2">
+                @foreach (var u in Model.Upsells)
+                {
+                    <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold small">@u.Title</div>
+                            <div class="text-muted small">@u.GuestName · @u.OfferType</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold small">@CrmContextService.FormatConverted(u.Price, u.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</div>
+                            <span class="mb-badge @(u.Status == "ACCEPTED" ? "mb-badge-emerald" : "mb-badge-amber")">@u.Status</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

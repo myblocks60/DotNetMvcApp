@@ -1,0 +1,153 @@
+@model AdminViewModel
+@{
+    ViewData["Title"] = "Tenants, RBAC & AI Keys";
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Multi-Tenant, RBAC &amp; AI Telemetry Admin</h1>
+        <p class="mb-page-sub">Hospitality organizations, properties, RBAC users, AI API key token pools, and audit telemetry.</p>
+    </div>
+</div>
+
+<!-- Organizations & Properties -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-5">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Organizations (@Model.Organizations.Count)</h2></div>
+            <div class="mb-card-body d-flex flex-column gap-2">
+                @foreach (var o in Model.Organizations)
+                {
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">@o.Name</span>
+                            <span class="mb-badge mb-badge-teal">@o.PlanTier</span>
+                        </div>
+                        <div class="small text-muted mt-1">@o.CountryCode · Base: @o.BaseCurrency · DPDP Retention: @o.DpdpRetentionDays d</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Properties (@Model.Properties.Count)</h2></div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead>
+                        <tr><th>Property</th><th>Type</th><th>Location</th><th>Currency &amp; Tax</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Properties)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">@p.Name</div>
+                                    <div class="small text-muted">@p.OrganizationName · <span class="font-mono-code">@p.PmsPropertyCode</span></div>
+                                </td>
+                                <td><span class="mb-badge mb-badge-indigo">@p.PropertyType</span></td>
+                                <td class="small">@p.City, @p.CountryCode</td>
+                                <td class="small">@p.DefaultCurrency (@p.TaxRate% tax)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI API Keys & Token Quotas -->
+<div class="mb-card mb-4">
+    <div class="mb-card-header"><h2 class="mb-card-title">AI API Keys &amp; Auto-Failover Pools</h2></div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>Provider &amp; Label</th>
+                    <th>Task</th>
+                    <th>Model</th>
+                    <th>Key</th>
+                    <th>Token Quota Usage</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Model.ApiKeys)
+                {
+                    var pct = k.AllocatedTokens > 0 ? Math.Min(100, Math.Round(k.UsedTokens * 100m / k.AllocatedTokens, 1)) : 0;
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@k.ProviderName</div>
+                            <div class="small text-muted">@k.KeyLabel</div>
+                        </td>
+                        <td><span class="mb-badge mb-badge-indigo">@k.TaskType</span></td>
+                        <td class="font-mono-code">@k.ModelName</td>
+                        <td class="font-mono-code text-muted">@k.ApiKeyMasked</td>
+                        <td style="min-width: 170px;">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>@k.UsedTokens.ToString("N0") / @k.AllocatedTokens.ToString("N0")</span>
+                                <span class="fw-bold">@pct%</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar @(pct > 85 ? "bg-danger" : "bg-success")" style="width: @pct%"></div>
+                            </div>
+                        </td>
+                        <td><span class="mb-badge @(k.Status == "ACTIVE" ? "mb-badge-emerald" : "mb-badge-amber")">@k.Status</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- RBAC Users & LLM Telemetry -->
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">RBAC Users (@Model.Users.Count)</h2></div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead><tr><th>User</th><th>Role</th><th>Org</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in Model.Users)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">@u.FullName</div>
+                                    <div class="small text-muted">@u.Email · @u.JobTitle</div>
+                                </td>
+                                <td><span class="mb-badge mb-badge-teal">@u.Role</span></td>
+                                <td class="small">@(u.OrganizationName ?? "Platform Global")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="mb-card h-100">
+            <div class="mb-card-header"><h2 class="mb-card-title">Recent LLM Usage Logs</h2></div>
+            <div class="table-responsive">
+                <table class="mb-table">
+                    <thead><tr><th>Task &amp; Model</th><th>Tokens</th><th>Latency</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.LlmLogs)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold small">@l.TaskName</div>
+                                    <div class="font-mono-code text-muted">@l.ModelName</div>
+                                </td>
+                                <td class="small">@l.TotalTokens ($@l.EstimatedCostUsd.ToString("F4"))</td>
+                                <td class="small">@l.LatencyMs ms</td>
+                                <td><span class="mb-badge @(l.Status == "SUCCESS" ? "mb-badge-emerald" : "mb-badge-amber")">@l.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

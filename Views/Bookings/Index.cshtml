@@ -1,0 +1,147 @@
+@model BookingsViewModel
+@{
+    ViewData["Title"] = "Bookings & Room Inventory";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Bookings, Room Inventory &amp; Rate Rules</h1>
+        <p class="mb-page-sub">Live PMS reservations, channel commissions, available room stock, and approved promo guardrails.</p>
+    </div>
+</div>
+
+<!-- Room Inventory Cards -->
+<h2 class="h6 fw-bold text-uppercase text-muted mb-3">Live Room Inventory (@Model.Rooms.Count Room Types)</h2>
+<div class="row g-3 mb-4">
+    @foreach (var r in Model.Rooms)
+    {
+        var occPct = r.TotalRooms > 0 ? Math.Round((r.TotalRooms - r.AvailableRooms) * 100m / r.TotalRooms, 0) : 0;
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="mb-card mb-card-hover p-3 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="text-muted small fw-semibold">@r.PropertyName</div>
+                        <h3 class="h6 fw-bold mb-0">@r.RoomTypeName</h3>
+                    </div>
+                    <span class="font-mono-code mb-badge mb-badge-teal">@r.RoomTypeCode</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline my-2">
+                    <div class="h5 fw-bold mb-0">@CrmContextService.FormatConverted(r.BaseRate, r.CurrencyCode, shell.DisplayCurrency, shell.Currencies) <span class="small text-muted fw-normal">/ night</span></div>
+                    <div class="small fw-semibold">@r.AvailableRooms / @r.TotalRooms available</div>
+                </div>
+                <div class="progress mb-2" style="height: 6px;">
+                    <div class="progress-bar bg-success" style="width: @occPct%"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-2">
+                    @if (!string.IsNullOrWhiteSpace(r.AmenitiesJson))
+                    {
+                        try
+                        {
+                            var ams = JsonSerializer.Deserialize<List<string>>(r.AmenitiesJson) ?? [];
+                            foreach (var a in ams.Take(3))
+                            {
+                                <span class="mb-badge mb-badge-slate">@a</span>
+                            }
+                        }
+                        catch { }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Bookings Table -->
+<div class="mb-card mb-4">
+    <div class="mb-card-header flex-wrap">
+        <h2 class="mb-card-title">Reservations Ledger (@Model.Bookings.Count)</h2>
+        <form method="get" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                @foreach (var s in new[] { "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" })
+                {
+                    <option value="@s" selected="@(Model.StatusFilter == s)">@s</option>
+                }
+            </select>
+            <select name="channel" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Channels</option>
+                @foreach (var c in new[] { "DIRECT_WHATSAPP", "DIRECT_WEB", "DIRECT_VOICE", "OTA", "CORPORATE" })
+                {
+                    <option value="@c" selected="@(Model.ChannelFilter == c)">@c</option>
+                }
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>PMS Ref</th>
+                    <th>Guest</th>
+                    <th>Property &amp; Room</th>
+                    <th>Channel</th>
+                    <th>Stay Dates</th>
+                    <th>Status</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Bookings)
+                {
+                    var isDirect = b.Channel.StartsWith("DIRECT");
+                    <tr>
+                        <td class="font-mono-code fw-semibold">@b.PmsBookingRef</td>
+                        <td><a asp-controller="Guests" asp-action="Details" asp-route-id="@b.GuestId" class="fw-bold text-decoration-none">@b.GuestName</a></td>
+                        <td>
+                            <div class="fw-semibold">@b.PropertyName</div>
+                            <div class="text-muted small">@b.RoomType · @b.Adults A / @b.Children C</div>
+                        </td>
+                        <td>
+                            <span class="mb-badge @(isDirect ? "mb-badge-emerald" : b.Channel == "OTA" ? "mb-badge-amber" : "mb-badge-slate")">@b.ChannelName</span>
+                            @if (b.OtaCommissionPct > 0)
+                            {
+                                <div class="text-danger small">@b.OtaCommissionPct% comm</div>
+                            }
+                        </td>
+                        <td class="small">@b.CheckIn.ToString("dd MMM") – @b.CheckOut.ToString("dd MMM yyyy") (@b.Nights n)</td>
+                        <td><span class="mb-badge @(b.Status == "CHECKED_IN" ? "mb-badge-teal" : b.Status == "CONFIRMED" ? "mb-badge-indigo" : b.Status == "CANCELLED" ? "mb-badge-rose" : "mb-badge-slate")">@b.Status</span></td>
+                        <td class="text-end fw-bold">@CrmContextService.FormatFromUsd(b.BaseAmountUsd, shell.DisplayCurrency, shell.Currencies)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Approved Promo Rate Rules -->
+<div class="mb-card">
+    <div class="mb-card-header"><h2 class="mb-card-title">PMS-Approved Promo &amp; Rate Guardrails</h2></div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>Promo Code</th>
+                    <th>Campaign Title</th>
+                    <th>Property</th>
+                    <th>Max Discount</th>
+                    <th>Min Nights</th>
+                    <th>Valid Window</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rr in Model.RateRules)
+                {
+                    <tr>
+                        <td class="font-mono-code fw-bold text-teal">@rr.PromoCode</td>
+                        <td class="fw-semibold">@rr.Title</td>
+                        <td class="small">@rr.PropertyName</td>
+                        <td><span class="mb-badge mb-badge-indigo">Up to @rr.MaxDiscountPct%</span></td>
+                        <td>@rr.MinNights nights</td>
+                        <td class="small text-muted">@rr.ValidFrom?.ToString("dd MMM yyyy") – @rr.ValidTo?.ToString("dd MMM yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

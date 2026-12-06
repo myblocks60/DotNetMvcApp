@@ -1,0 +1,133 @@
+@model GuestListViewModel
+@{
+    ViewData["Title"] = "Guest 360° Directory";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Unified Guest 360° Directory</h1>
+        <p class="mb-page-sub">Golden guest profiles fused across PMS stays, OTAs, WhatsApp concierge, and Voice AI.</p>
+    </div>
+    <a asp-action="MergeQueue" class="btn btn-outline-dark btn-sm rounded-3 fw-semibold px-3">
+        <i class="bi bi-intersect me-1"></i> Duplicate Merge Queue
+        @if (Model.PendingMergeCount > 0)
+        {
+            <span class="badge bg-danger ms-1">@Model.PendingMergeCount</span>
+        }
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="mb-card mb-4">
+    <div class="mb-card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label class="form-label small fw-semibold text-muted">Search Name, Phone, Email or City</label>
+                <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="e.g. Arjun, +91, Bengaluru..." />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold text-muted">Value Tier</label>
+                <select name="tier" class="form-select">
+                    <option value="">All Tiers</option>
+                    @foreach (var t in Model.ValueTiers)
+                    {
+                        <option value="@t" selected="@(Model.ValueTier == t)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold text-muted">Channel</label>
+                <select name="channel" class="form-select">
+                    <option value="">All</option>
+                    <option value="whatsapp" selected="@(Model.Channel == "whatsapp")">WhatsApp</option>
+                    <option value="voice" selected="@(Model.Channel == "voice")">Voice</option>
+                    <option value="email" selected="@(Model.Channel == "email")">Email</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-mb-primary w-100">Filter</button>
+                <a asp-action="Index" class="btn btn-light border">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Guests Table -->
+<div class="mb-card">
+    <div class="mb-card-header">
+        <h2 class="mb-card-title">@Model.Guests.Count Golden Profiles</h2>
+        <span class="text-muted small">Amounts shown in @shell.DisplayCurrency</span>
+    </div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>Guest</th>
+                    <th>Contact &amp; Channel</th>
+                    <th>Home Property</th>
+                    <th>Tier &amp; Loyalty</th>
+                    <th>Stays (Direct / OTA)</th>
+                    <th>RFM Score</th>
+                    <th class="text-end">LTV</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in Model.Guests)
+                {
+                    var initials = string.Concat(g.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]));
+                    var tierBadge = g.ValueTier switch
+                    {
+                        "VIP" => "mb-badge-gold",
+                        "High-Value" => "mb-badge-indigo",
+                        "At-Risk" or "Inactive" => "mb-badge-rose",
+                        _ => "mb-badge-teal"
+                    };
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="mb-avatar">@initials</div>
+                                <div>
+                                    <a asp-action="Details" asp-route-id="@g.Id" class="fw-bold text-dark text-decoration-none">@g.Salutation @g.FullName</a>
+                                    <div class="text-muted small">@g.City, @g.CountryCode · @g.PartyComposition</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="font-mono-code">@g.PhoneE164</div>
+                            <div class="text-muted small">@g.Email · <span class="text-uppercase fw-semibold">@g.PreferredChannel</span></div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">@g.PropertyName</div>
+                            <div class="text-muted small">@g.PreferredRoomCategory</div>
+                        </td>
+                        <td>
+                            <span class="mb-badge @tierBadge">@g.ValueTier</span>
+                            @if (!string.IsNullOrWhiteSpace(g.LoyaltyTier))
+                            {
+                                <div class="small text-muted mt-1"><i class="bi bi-award-fill text-warning"></i> @g.LoyaltyTier (@g.PointsBalance?.ToString("N0") pts)</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="fw-bold">@g.VisitCount</span> visits (@g.TotalNights n)
+                            <div class="small text-muted">@g.DirectBookingsCount direct · @g.OtaBookingsCount OTA</div>
+                        </td>
+                        <td style="min-width: 120px;">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 7px;">
+                                    <div class="progress-bar bg-success" style="width: @g.RfmScore%"></div>
+                                </div>
+                                <span class="fw-bold small">@g.RfmScore</span>
+                            </div>
+                        </td>
+                        <td class="text-end fw-bold">@CrmContextService.FormatConverted(g.LtvTotal, g.CurrencyCode, shell.DisplayCurrency, shell.Currencies)</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@g.Id" class="btn btn-sm btn-outline-dark rounded-3">360° View</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

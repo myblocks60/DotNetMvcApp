@@ -1,0 +1,139 @@
+@model InboxViewModel
+@{
+    ViewData["Title"] = "Omnichannel AI Inbox";
+    var sel = Model.SelectedConversation;
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">WhatsApp AI, Voice &amp; Concierge Inbox</h1>
+        <p class="mb-page-sub">Live AI conversations with PMS tool-calling, sentiment tracking, and one-click Human Handover.</p>
+    </div>
+</div>
+
+<div class="mb-card mb-chat-shell mb-4">
+    <!-- Conversation Thread List -->
+    <div class="mb-chat-list">
+        <div class="p-3 border-bottom bg-light fw-bold small text-uppercase text-muted">
+            Conversations (@Model.Conversations.Count)
+        </div>
+        @foreach (var c in Model.Conversations)
+        {
+            var active = sel is not null && sel.Id == c.Id ? "active" : "";
+            <a asp-action="Index" asp-route-id="@c.Id" class="mb-chat-item @active">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold small">@c.GuestName</span>
+                    <span class="mb-badge @(c.Status == "HUMAN_HANDOVER" ? "mb-badge-rose" : c.Status == "AI_ACTIVE" ? "mb-badge-teal" : "mb-badge-slate")">
+                        @c.Status.Replace("_", " ")
+                    </span>
+                </div>
+                <div class="text-muted small mb-1">@c.PropertyName · @c.Channel (@c.LanguageCode.ToUpper())</div>
+                <div class="small text-secondary text-truncate">@c.AiSummary</div>
+            </a>
+        }
+    </div>
+
+    <!-- Active Thread -->
+    <div class="d-flex flex-column">
+        @if (sel is null)
+        {
+            <div class="p-5 text-center text-muted">Select a conversation to view messages.</div>
+        }
+        else
+        {
+            <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a asp-controller="Guests" asp-action="Details" asp-route-id="@sel.GuestId" class="h6 fw-bold mb-0 text-decoration-none">@sel.GuestName</a>
+                        <span class="mb-badge @(sel.SentimentLabel == "URGENT" || sel.SentimentLabel == "FRUSTRATED" ? "mb-badge-rose" : "mb-badge-emerald")">@sel.SentimentLabel</span>
+                    </div>
+                    <div class="small text-muted">@sel.PropertyName · @sel.GuestPhone</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <form asp-action="UpdateStatus" method="post">
+                        <input type="hidden" name="conversationId" value="@sel.Id" />
+                        <input type="hidden" name="status" value="@(sel.Status == "HUMAN_HANDOVER" ? "AI_ACTIVE" : "HUMAN_HANDOVER")" />
+                        <button type="submit" class="btn btn-sm @(sel.Status == "HUMAN_HANDOVER" ? "btn-outline-success" : "btn-outline-warning") rounded-3">
+                            @(sel.Status == "HUMAN_HANDOVER" ? "Return to AI" : "Take Over (Human)")
+                        </button>
+                    </form>
+                    @if (sel.Status != "CLOSED")
+                    {
+                        <form asp-action="UpdateStatus" method="post">
+                            <input type="hidden" name="conversationId" value="@sel.Id" />
+                            <input type="hidden" name="status" value="CLOSED" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3">Close</button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <div class="mb-chat-messages flex-grow-1">
+                @foreach (var m in Model.Messages)
+                {
+                    var cls = m.SenderType == "GUEST" ? "mb-bubble-guest" : m.SenderType == "AI" ? "mb-bubble-ai" : "mb-bubble-agent";
+                    <div class="mb-bubble @cls">
+                        <div class="d-flex justify-content-between align-items-center gap-3 mb-1" style="font-size: 0.72rem; opacity: 0.8;">
+                            <strong>@m.SenderType · @m.SenderName</strong>
+                            <span>@m.CreatedAt.ToString("dd MMM HH:mm")</span>
+                        </div>
+                        <div>@m.Content</div>
+                        @if (!string.IsNullOrWhiteSpace(m.ToolCallsJson))
+                        {
+                            <div class="mt-2 pt-1 border-top border-secondary border-opacity-25 font-mono-code" style="font-size: 0.72rem;">
+                                <i class="bi bi-wrench-adjustable me-1"></i>Tool Calls: @m.ToolCallsJson
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <form asp-action="SendMessage" method="post" class="p-3 border-top bg-white d-flex gap-2">
+                <input type="hidden" name="conversationId" value="@sel.Id" />
+                <input type="text" name="content" class="form-control" placeholder="Type a front-desk concierge reply..." required />
+                <button type="submit" class="btn btn-mb-primary px-4">Send</button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Voice AI Call Logs -->
+<div class="mb-card">
+    <div class="mb-card-header">
+        <h2 class="mb-card-title"><i class="bi bi-telephone-inbound-fill me-2 text-teal"></i>Voice AI Call Transcripts</h2>
+        <span class="mb-badge mb-badge-slate">@Model.VoiceCalls.Count Calls</span>
+    </div>
+    <div class="table-responsive">
+        <table class="mb-table">
+            <thead>
+                <tr>
+                    <th>Guest / Caller</th>
+                    <th>Property</th>
+                    <th>Direction &amp; Lang</th>
+                    <th>Duration</th>
+                    <th>Sentiment</th>
+                    <th>Transcript Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model.VoiceCalls)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@(v.GuestName ?? "Unknown Caller")</div>
+                            <div class="font-mono-code text-muted">@v.CallerNumber</div>
+                        </td>
+                        <td class="small">@v.PropertyName</td>
+                        <td>
+                            <span class="mb-badge @(v.Direction == "INBOUND" ? "mb-badge-teal" : "mb-badge-indigo")">@v.Direction</span>
+                            <span class="small text-muted ms-1">@v.LanguageCode.ToUpper()</span>
+                        </td>
+                        <td class="small">@v.DurationSec s</td>
+                        <td><span class="mb-badge @(v.SentimentScore >= 0.6m ? "mb-badge-emerald" : "mb-badge-amber")">@v.SentimentScore</span></td>
+                        <td class="small text-secondary">@v.TranscriptText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

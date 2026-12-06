@@ -1,0 +1,66 @@
+@model LeadsViewModel
+@{
+    ViewData["Title"] = "Enquiry Lead Pipeline";
+    var shell = ViewBag.Shell as ShellContext ?? new ShellContext();
+}
+
+<div class="mb-page-header">
+    <div>
+        <h1 class="mb-page-title">Enquiry Lead Pipeline &amp; Recovery</h1>
+        <p class="mb-page-sub">Track WhatsApp, Voice, Web, and Booking App enquiries from first ask to confirmed booking.</p>
+    </div>
+    <span class="mb-badge mb-badge-teal">@Model.Leads.Count Active Leads</span>
+</div>
+
+<div class="mb-kanban">
+    @foreach (var stage in Model.Stages)
+    {
+        var items = Model.Leads.Where(l => l.Status == stage).ToList();
+        <div class="mb-kanban-col">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <span class="fw-bold small text-uppercase text-secondary">@stage.Replace("_", " ")</span>
+                <span class="badge bg-white text-dark border">@items.Count</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                @if (items.Count == 0)
+                {
+                    <div class="p-3 text-center text-muted small border border-dashed rounded-3 bg-white bg-opacity-50">No leads</div>
+                }
+                @foreach (var lead in items)
+                {
+                    <div class="mb-card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="mb-badge mb-badge-indigo">@lead.SourceChannel</span>
+                            <span class="text-muted font-mono-code" style="font-size:0.72rem;">#@lead.Id</span>
+                        </div>
+                        <a asp-controller="Guests" asp-action="Details" asp-route-id="@lead.GuestId" class="fw-bold text-dark text-decoration-none d-block">
+                            @lead.GuestName
+                        </a>
+                        <div class="small text-muted mb-2">@lead.PropertyName</div>
+                        <div class="small fw-semibold">@lead.PreferredRoomType</div>
+                        @if (lead.CheckInReq.HasValue && lead.CheckOutReq.HasValue)
+                        {
+                            <div class="small text-muted">@lead.CheckInReq.Value.ToString("dd MMM") – @lead.CheckOutReq.Value.ToString("dd MMM yyyy")</div>
+                        }
+                        @if (lead.QuotedAmount.HasValue)
+                        {
+                            <div class="fw-bold text-teal mt-1">
+                                @CrmContextService.FormatConverted(lead.QuotedAmount.Value, lead.CurrencyCode, shell.DisplayCurrency, shell.Currencies)
+                            </div>
+                        }
+                        <form asp-action="UpdateStatus" method="post" class="mt-2 pt-2 border-top">
+                            <input type="hidden" name="leadId" value="@lead.Id" />
+                            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                @foreach (var st in Model.Stages)
+                                {
+                                    <option value="@st" selected="@(lead.Status == st)">Move: @st.Replace("_", " ")</option>
+                                }
+                            </select>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

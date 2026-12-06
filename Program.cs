@@ -1,9 +1,14 @@
+using dot_net.Data;
+using dot_net.Services;
 using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<DbConnectionFactory>();
+builder.Services.AddScoped<CrmContextService>();
+builder.Services.AddScoped<CrmDataService>();
 builder.Services.AddTransient(_ => new MySqlConnection(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
